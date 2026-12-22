@@ -1,0 +1,205 @@
+{
+  "entities": {
+    "Workspace": {
+      "title": "Workspace",
+      "description": "HRIS workspace root owned by an authenticated user.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "activeMonth": { "type": "string", "minLength": 7, "maxLength": 7, "pattern": "^\\d{4}-\\d{2}$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "activeMonth", "createdAt", "updatedAt"]
+    },
+    "Site": {
+      "title": "Site",
+      "description": "Cooperative site, complex, unit, center, station, POS, or service.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "type": { "type": "string", "enum": ["service", "complex", "unit", "center", "station", "pos", "site"] },
+        "order": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "type", "order", "createdAt", "updatedAt"]
+    },
+    "Employee": {
+      "title": "Employee",
+      "description": "Employee record with strictly owner-isolated PII (phone, CCP/RIB).",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mat": { "type": "string", "maxLength": 40 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "site": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "role": { "type": "string", "maxLength": 120 },
+        "ccp": { "type": "string", "maxLength": 60 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "hire": { "type": "string", "maxLength": 20 },
+        "birth": { "type": "string", "maxLength": 20 },
+        "gender": { "type": "string", "enum": ["male", "female"] },
+        "maritalStatus": { "type": "string", "enum": ["married", "single"] },
+        "childrenCount": { "type": "number" },
+        "notes": { "type": "array" },
+        "certs": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "mat", "name", "site", "role", "ccp", "phone", "hire", "birth", "gender", "maritalStatus", "childrenCount", "notes", "certs", "createdAt", "updatedAt"]
+    },
+    "AttendanceRow": {
+      "title": "AttendanceRow",
+      "description": "Monthly 16-to-15 attendance codes (31 entries) for a single employee.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "month": { "type": "string", "minLength": 7, "maxLength": 7, "pattern": "^\\d{4}-\\d{2}$" },
+        "empId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "codes": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "month", "empId", "codes", "updatedAt"]
+    },
+    "AbsenceRecord": {
+      "title": "AbsenceRecord",
+      "description": "Absence authorization or leave record including maternity leave (MAT).",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "mat": { "type": "string", "maxLength": 40 },
+        "site": { "type": "string", "maxLength": 140 },
+        "code": { "type": "string", "enum": ["P", "A", "AJ", "CA", "CM", "CE", "MAT", "M"] },
+        "from": { "type": "string", "maxLength": 20 },
+        "to": { "type": "string", "maxLength": 20 },
+        "reason": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "mat", "site", "code", "from", "to", "reason", "createdAt"]
+    },
+    "MissionRecord": {
+      "title": "MissionRecord",
+      "description": "Official cooperative mission order.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "num": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "role": { "type": "string", "maxLength": 120 },
+        "res": { "type": "string", "maxLength": 140 },
+        "dest": { "type": "string", "maxLength": 140 },
+        "acc": { "type": "string", "maxLength": 140 },
+        "motif": { "type": "string", "maxLength": 240 },
+        "trans": { "type": "string", "maxLength": 140 },
+        "plate": { "type": "string", "maxLength": 60 },
+        "dep": { "type": "string", "maxLength": 20 },
+        "ret": { "type": "string", "maxLength": 20 },
+        "time": { "type": "string", "maxLength": 20 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "num", "name", "role", "res", "dest", "acc", "motif", "trans", "plate", "dep", "ret", "time", "createdAt"]
+    },
+    "ContractRecord": {
+      "title": "ContractRecord",
+      "description": "Employee contract record with optional end date for 15-day expiry alerts.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "empName": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "type": { "type": "string", "enum": ["CDI", "CDD", "إدماج", "تمهين"] },
+        "start": { "type": "string", "maxLength": 20 },
+        "end": { "type": "string", "maxLength": 20 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "empName", "type", "start", "end", "createdAt"]
+    },
+    "AwardRecord": {
+      "title": "AwardRecord",
+      "description": "Custom work medal or retirement record.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "site": { "type": "string", "maxLength": 140 },
+        "years": { "type": "number" },
+        "medal": { "type": "string", "maxLength": 80 },
+        "retYear": { "type": "string", "maxLength": 20 },
+        "note": { "type": "string", "maxLength": 240 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "site", "years", "medal", "retYear", "note", "createdAt"]
+    },
+    "WorkspaceMeta": {
+      "title": "WorkspaceMeta",
+      "description": "Dashboard layout and hidden awards ids.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "hiddenAwardEmpIds": { "type": "array" },
+        "kpis": { "type": "array" },
+        "charts": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "updatedAt"]
+    },
+    "AuditEntry": {
+      "title": "AuditEntry",
+      "description": "Immutable HRIS audit trail record.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "time": { "type": "string", "maxLength": 80 },
+        "user": { "type": "string", "maxLength": 80 },
+        "msg": { "type": "string", "maxLength": 240 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "time", "user", "msg", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/workspaces/{ownerUid}": {
+      "schema": { "$ref": "#/entities/Workspace" },
+      "description": "Root HRIS workspace owned by ownerUid."
+    },
+    "/workspaces/{ownerUid}/sites/{siteId}": {
+      "schema": { "$ref": "#/entities/Site" },
+      "description": "Sites, complexes, units, centers, stations, POS, and services."
+    },
+    "/workspaces/{ownerUid}/employees/{empId}": {
+      "schema": { "$ref": "#/entities/Employee" },
+      "description": "Employee records and social metadata (owner-isolated PII)."
+    },
+    "/workspaces/{ownerUid}/attendance/{attKey}": {
+      "schema": { "$ref": "#/entities/AttendanceRow" },
+      "description": "Monthly 16-15 attendance code arrays."
+    },
+    "/workspaces/{ownerUid}/absences/{absId}": {
+      "schema": { "$ref": "#/entities/AbsenceRecord" },
+      "description": "Absence authorizations including maternity leave (MAT)."
+    },
+    "/workspaces/{ownerUid}/missions/{misId}": {
+      "schema": { "$ref": "#/entities/MissionRecord" },
+      "description": "Official cooperative mission orders."
+    },
+    "/workspaces/{ownerUid}/contracts/{contractId}": {
+      "schema": { "$ref": "#/entities/ContractRecord" },
+      "description": "Employment contracts and expiry dates."
+    },
+    "/workspaces/{ownerUid}/awards/{awardId}": {
+      "schema": { "$ref": "#/entities/AwardRecord" },
+      "description": "Custom work medals and retirement entries."
+    },
+    "/workspaces/{ownerUid}/meta/{metaId}": {
+      "schema": { "$ref": "#/entities/WorkspaceMeta" },
+      "description": "Dashboard layout and UI preferences."
+    },
+    "/workspaces/{ownerUid}/audit/{auditId}": {
+      "schema": { "$ref": "#/entities/AuditEntry" },
+      "description": "Audit log entries (immutable)."
+    }
+  }
+}

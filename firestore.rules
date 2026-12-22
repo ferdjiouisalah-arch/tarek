@@ -1,0 +1,451 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Core Authentication & Ownership Helpers ---
+    function isSignedIn() {
+      return request.auth != null && request.auth.uid != null;
+    }
+
+    function isBootstrappedAdmin() {
+      return isSignedIn()
+        && request.auth.token.email == 'ferdjiouisalah@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(ownerUid) {
+      return isSignedIn() && request.auth.uid == ownerUid;
+    }
+
+    function isAuthorized(ownerUid) {
+      return isOwner(ownerUid) || isBootstrappedAdmin();
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isStr(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptionalList(data, field, maxLen) {
+      return !(field in data) || (data[field] is list && data[field].size() <= maxLen);
+    }
+
+    function workspaceExists(ownerUid) {
+      return exists(/databases/$(database)/documents/workspaces/$(ownerUid));
+    }
+
+    function isOwnerImmutable() {
+      return incoming().ownerId == existing().ownerId;
+    }
+
+    function isCreatedAtImmutable() {
+      return incoming().createdAt == existing().createdAt;
+    }
+
+    // --- Pure Entity Validators (no existing()/diff() inside) ---
+    function isValidWorkspace(data, ownerUid) {
+      return data.keys().hasAll(['ownerId', 'title', 'activeMonth', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'activeMonth', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == ownerUid
+        && isStr(data.title, 1, 160)
+        && isStr(data.activeMonth, 7, 7)
+        && data.activeMonth.matches('^\\d{4}-\\d{2}$')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSite(data, ownerUid) {
+      return data.keys().hasAll(['ownerId', 'name', 'type', 'order', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'type', 'order', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == ownerUid
+        && isStr(data.name, 1, 140)
+        && data.type in ['service', 'complex', 'unit', 'center', 'station', 'pos', 'site']
+        && data.order is number
+        && data.order >= 0
+        && data.order <= 10000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEmployee(data, ownerUid) {
+      return data.keys().hasAll([
+          'ownerId', 'mat', 'name', 'site', 'role', 'ccp', 'phone',
+          'hire', 'birth', 'gender', 'maritalStatus', 'childrenCount',
+          'notes', 'certs', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'mat', 'name', 'site', 'role', 'ccp', 'phone',
+          'hire', 'birth', 'gender', 'maritalStatus', 'childrenCount',
+          'notes', 'certs', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == ownerUid
+        && isStr(data.mat, 0, 40)
+        && isStr(data.name, 1, 140)
+        && isStr(data.site, 1, 140)
+        && isStr(data.role, 0, 120)
+        && isStr(data.ccp, 0, 60)
+        && isStr(data.phone, 0, 40)
+        && isStr(data.hire, 0, 20)
+        && isStr(data.birth, 0, 20)
+        && data.gender in ['male', 'female']
+        && data.maritalStatus in ['married', 'single']
+        && data.childrenCount is number
+        && data.childrenCount >= 0
+        && data.childrenCount <= 30
+        && data.notes is list
+        && data.notes.size() <= 30
+        && data.certs is list
+        && data.certs.size() <= 30
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAttendanceRow(data, ownerUid) {
+      return data.keys().hasAll(['ownerId', 'month', 'empId', 'codes', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'month', 'empId', 'codes', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == ownerUid
+        && isStr(data.month, 7, 7)
+        && data.month.matches('^\\d{4}-\\d{2}$')
+        && isValidId(data.empId)
+        && data.codes is list
+        && data.codes.size() == 31
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAbsence(data, ownerUid) {
+      return data.keys().hasAll(['ownerId', 'name', 'mat', 'site', 'code', 'from', 'to', 'reason', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'mat', 'site', 'code', 'from', 'to', 'reason', 'createdAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == ownerUid
+        && isStr(data.name, 1, 140)
+        && isStr(data.mat, 0, 40)
+        && isStr(data.site, 0, 140)
+        && data.code in ['P', 'A', 'AJ', 'CA', 'CM', 'CE', 'MAT', 'M']
+        && isStr(data.from, 0, 20)
+        && isStr(data.to, 0, 20)
+        && isStr(data.reason, 0, 300)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidMission(data, ownerUid) {
+      return data.keys().hasAll([
+          'ownerId', 'num', 'name', 'role', 'res', 'dest',
+          'acc', 'motif', 'trans', 'plate', 'dep', 'ret', 'time', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'num', 'name', 'role', 'res', 'dest',
+          'acc', 'motif', 'trans', 'plate', 'dep', 'ret', 'time', 'createdAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == ownerUid
+        && isStr(data.num, 1, 60)
+        && isStr(data.name, 1, 140)
+        && isStr(data.role, 0, 120)
+        && isStr(data.res, 0, 140)
+        && isStr(data.dest, 0, 140)
+        && isStr(data.acc, 0, 140)
+        && isStr(data.motif, 0, 240)
+        && isStr(data.trans, 0, 140)
+        && isStr(data.plate, 0, 60)
+        && isStr(data.dep, 0, 20)
+        && isStr(data.ret, 0, 20)
+        && isStr(data.time, 0, 20)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidContract(data, ownerUid) {
+      return data.keys().hasAll(['ownerId', 'empName', 'type', 'start', 'end', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'empName', 'type', 'start', 'end', 'createdAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == ownerUid
+        && isStr(data.empName, 1, 140)
+        && data.type in ['CDI', 'CDD', 'إدماج', 'تمهين']
+        && isStr(data.start, 0, 20)
+        && isStr(data.end, 0, 20)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAward(data, ownerUid) {
+      return data.keys().hasAll(['ownerId', 'name', 'site', 'years', 'medal', 'retYear', 'note', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'site', 'years', 'medal', 'retYear', 'note', 'createdAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == ownerUid
+        && isStr(data.name, 1, 140)
+        && isStr(data.site, 0, 140)
+        && data.years is number
+        && data.years >= 0
+        && data.years <= 80
+        && isStr(data.medal, 0, 80)
+        && isStr(data.retYear, 0, 20)
+        && isStr(data.note, 0, 240)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidMeta(data, ownerUid) {
+      return data.keys().hasAll(['ownerId', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'hiddenAwardEmpIds', 'kpis', 'charts', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == ownerUid
+        && isOptionalList(data, 'hiddenAwardEmpIds', 200)
+        && isOptionalList(data, 'kpis', 30)
+        && isOptionalList(data, 'charts', 30)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAudit(data, ownerUid) {
+      return data.keys().hasAll(['ownerId', 'time', 'user', 'msg', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'time', 'user', 'msg', 'createdAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == ownerUid
+        && isStr(data.time, 0, 80)
+        && isStr(data.user, 0, 80)
+        && isStr(data.msg, 0, 240)
+        && data.createdAt is timestamp;
+    }
+
+    // --- Workspace Root ---
+    match /workspaces/{ownerUid} {
+      allow get: if isValidId(ownerUid) && isAuthorized(ownerUid) && (resource == null || existing().ownerId == ownerUid);
+      allow list: if isSignedIn() && (
+        (existing().ownerId == request.auth.uid) || isBootstrappedAdmin()
+      );
+      allow create: if isValidId(ownerUid)
+        && isOwner(ownerUid)
+        && isValidWorkspace(incoming(), ownerUid)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(ownerUid)
+        && isAuthorized(ownerUid)
+        && existing().ownerId == ownerUid
+        && isOwnerImmutable()
+        && isCreatedAtImmutable()
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'activeMonth', 'updatedAt'])
+        && isValidWorkspace(incoming(), ownerUid);
+      allow delete: if isValidId(ownerUid) && isAuthorized(ownerUid) && existing().ownerId == ownerUid;
+
+      // --- Sites & Services ---
+      match /sites/{siteId} {
+        allow get: if isValidId(ownerUid) && isValidId(siteId) && isAuthorized(ownerUid) && (resource == null || existing().ownerId == ownerUid);
+        allow list: if isAuthorized(ownerUid) && existing().ownerId == ownerUid;
+        allow create: if isValidId(ownerUid)
+          && isValidId(siteId)
+          && isAuthorized(ownerUid)
+          && workspaceExists(ownerUid)
+          && isValidSite(incoming(), ownerUid)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(ownerUid)
+          && isValidId(siteId)
+          && isAuthorized(ownerUid)
+          && workspaceExists(ownerUid)
+          && existing().ownerId == ownerUid
+          && isOwnerImmutable()
+          && isCreatedAtImmutable()
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'type', 'order', 'updatedAt'])
+          && isValidSite(incoming(), ownerUid);
+        allow delete: if isValidId(ownerUid) && isValidId(siteId) && isAuthorized(ownerUid) && existing().ownerId == ownerUid;
+      }
+
+      // --- Employees (owner-isolated PII) ---
+      match /employees/{empId} {
+        allow get: if isValidId(ownerUid) && isValidId(empId) && isAuthorized(ownerUid) && (resource == null || existing().ownerId == ownerUid);
+        allow list: if isAuthorized(ownerUid) && existing().ownerId == ownerUid;
+        allow create: if isValidId(ownerUid)
+          && isValidId(empId)
+          && isAuthorized(ownerUid)
+          && workspaceExists(ownerUid)
+          && isValidEmployee(incoming(), ownerUid)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(ownerUid)
+          && isValidId(empId)
+          && isAuthorized(ownerUid)
+          && workspaceExists(ownerUid)
+          && existing().ownerId == ownerUid
+          && isOwnerImmutable()
+          && isCreatedAtImmutable()
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'mat', 'name', 'site', 'role', 'ccp', 'phone', 'hire', 'birth',
+            'gender', 'maritalStatus', 'childrenCount', 'notes', 'certs', 'updatedAt'
+          ])
+          && isValidEmployee(incoming(), ownerUid);
+        allow delete: if isValidId(ownerUid) && isValidId(empId) && isAuthorized(ownerUid) && existing().ownerId == ownerUid;
+      }
+
+      // --- Monthly Attendance Rows ---
+      match /attendance/{attKey} {
+        allow get: if isValidId(ownerUid) && isValidId(attKey) && isAuthorized(ownerUid) && (resource == null || existing().ownerId == ownerUid);
+        allow list: if isAuthorized(ownerUid) && existing().ownerId == ownerUid;
+        allow create: if isValidId(ownerUid)
+          && isValidId(attKey)
+          && isAuthorized(ownerUid)
+          && workspaceExists(ownerUid)
+          && isValidAttendanceRow(incoming(), ownerUid)
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(ownerUid)
+          && isValidId(attKey)
+          && isAuthorized(ownerUid)
+          && workspaceExists(ownerUid)
+          && existing().ownerId == ownerUid
+          && isOwnerImmutable()
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['month', 'empId', 'codes', 'updatedAt'])
+          && isValidAttendanceRow(incoming(), ownerUid);
+        allow delete: if isValidId(ownerUid) && isValidId(attKey) && isAuthorized(ownerUid) && existing().ownerId == ownerUid;
+      }
+
+      // --- Absences & Leaves (incl. MAT) ---
+      match /absences/{absId} {
+        allow get: if isValidId(ownerUid) && isValidId(absId) && isAuthorized(ownerUid) && (resource == null || existing().ownerId == ownerUid);
+        allow list: if isAuthorized(ownerUid) && existing().ownerId == ownerUid;
+        allow create: if isValidId(ownerUid)
+          && isValidId(absId)
+          && isAuthorized(ownerUid)
+          && workspaceExists(ownerUid)
+          && isValidAbsence(incoming(), ownerUid)
+          && incoming().createdAt == request.time;
+        allow update: if isValidId(ownerUid)
+          && isValidId(absId)
+          && isAuthorized(ownerUid)
+          && workspaceExists(ownerUid)
+          && existing().ownerId == ownerUid
+          && isOwnerImmutable()
+          && isCreatedAtImmutable()
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'mat', 'site', 'code', 'from', 'to', 'reason'])
+          && isValidAbsence(incoming(), ownerUid);
+        allow delete: if isValidId(ownerUid) && isValidId(absId) && isAuthorized(ownerUid) && existing().ownerId == ownerUid;
+      }
+
+      // --- Missions ---
+      match /missions/{misId} {
+        allow get: if isValidId(ownerUid) && isValidId(misId) && isAuthorized(ownerUid) && (resource == null || existing().ownerId == ownerUid);
+        allow list: if isAuthorized(ownerUid) && existing().ownerId == ownerUid;
+        allow create: if isValidId(ownerUid)
+          && isValidId(misId)
+          && isAuthorized(ownerUid)
+          && workspaceExists(ownerUid)
+          && isValidMission(incoming(), ownerUid)
+          && incoming().createdAt == request.time;
+        allow update: if isValidId(ownerUid)
+          && isValidId(misId)
+          && isAuthorized(ownerUid)
+          && workspaceExists(ownerUid)
+          && existing().ownerId == ownerUid
+          && isOwnerImmutable()
+          && isCreatedAtImmutable()
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'num', 'name', 'role', 'res', 'dest', 'acc', 'motif',
+            'trans', 'plate', 'dep', 'ret', 'time'
+          ])
+          && isValidMission(incoming(), ownerUid);
+        allow delete: if isValidId(ownerUid) && isValidId(misId) && isAuthorized(ownerUid) && existing().ownerId == ownerUid;
+      }
+
+      // --- Contracts ---
+      match /contracts/{contractId} {
+        allow get: if isValidId(ownerUid) && isValidId(contractId) && isAuthorized(ownerUid) && (resource == null || existing().ownerId == ownerUid);
+        allow list: if isAuthorized(ownerUid) && existing().ownerId == ownerUid;
+        allow create: if isValidId(ownerUid)
+          && isValidId(contractId)
+          && isAuthorized(ownerUid)
+          && workspaceExists(ownerUid)
+          && isValidContract(incoming(), ownerUid)
+          && incoming().createdAt == request.time;
+        allow update: if isValidId(ownerUid)
+          && isValidId(contractId)
+          && isAuthorized(ownerUid)
+          && workspaceExists(ownerUid)
+          && existing().ownerId == ownerUid
+          && isOwnerImmutable()
+          && isCreatedAtImmutable()
+          && incoming().diff(existing()).affectedKeys().hasOnly(['empName', 'type', 'start', 'end'])
+          && isValidContract(incoming(), ownerUid);
+        allow delete: if isValidId(ownerUid) && isValidId(contractId) && isAuthorized(ownerUid) && existing().ownerId == ownerUid;
+      }
+
+      // --- Awards & Retirement ---
+      match /awards/{awardId} {
+        allow get: if isValidId(ownerUid) && isValidId(awardId) && isAuthorized(ownerUid) && (resource == null || existing().ownerId == ownerUid);
+        allow list: if isAuthorized(ownerUid) && existing().ownerId == ownerUid;
+        allow create: if isValidId(ownerUid)
+          && isValidId(awardId)
+          && isAuthorized(ownerUid)
+          && workspaceExists(ownerUid)
+          && isValidAward(incoming(), ownerUid)
+          && incoming().createdAt == request.time;
+        allow update: if isValidId(ownerUid)
+          && isValidId(awardId)
+          && isAuthorized(ownerUid)
+          && workspaceExists(ownerUid)
+          && existing().ownerId == ownerUid
+          && isOwnerImmutable()
+          && isCreatedAtImmutable()
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'site', 'years', 'medal', 'retYear', 'note'])
+          && isValidAward(incoming(), ownerUid);
+        allow delete: if isValidId(ownerUid) && isValidId(awardId) && isAuthorized(ownerUid) && existing().ownerId == ownerUid;
+      }
+
+      // --- Workspace Meta & Dashboard Layout ---
+      match /meta/{metaId} {
+        allow get: if isValidId(ownerUid) && isValidId(metaId) && isAuthorized(ownerUid) && (resource == null || existing().ownerId == ownerUid);
+        allow list: if isAuthorized(ownerUid) && existing().ownerId == ownerUid;
+        allow create: if isValidId(ownerUid)
+          && isValidId(metaId)
+          && isAuthorized(ownerUid)
+          && workspaceExists(ownerUid)
+          && isValidMeta(incoming(), ownerUid)
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(ownerUid)
+          && isValidId(metaId)
+          && isAuthorized(ownerUid)
+          && workspaceExists(ownerUid)
+          && existing().ownerId == ownerUid
+          && isOwnerImmutable()
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['hiddenAwardEmpIds', 'kpis', 'charts', 'updatedAt'])
+          && isValidMeta(incoming(), ownerUid);
+        allow delete: if isValidId(ownerUid) && isValidId(metaId) && isAuthorized(ownerUid) && existing().ownerId == ownerUid;
+      }
+
+      // --- Audit Log (append-only, immutable) ---
+      match /audit/{auditId} {
+        allow get: if isValidId(ownerUid) && isValidId(auditId) && isAuthorized(ownerUid) && (resource == null || existing().ownerId == ownerUid);
+        allow list: if isAuthorized(ownerUid) && existing().ownerId == ownerUid;
+        allow create: if isValidId(ownerUid)
+          && isValidId(auditId)
+          && isAuthorized(ownerUid)
+          && workspaceExists(ownerUid)
+          && isValidAudit(incoming(), ownerUid)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(ownerUid) && isValidId(auditId) && isAuthorized(ownerUid) && existing().ownerId == ownerUid;
+      }
+    }
+  }
+}

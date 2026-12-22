@@ -1,0 +1,641 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>نظام الموارد البشرية — تعاونية الحبوب والبقول الجافة عين مليلة</title>
+  <style>
+    :root{
+      --bg:#f2f5f0;--card:#fff;--ink:#182219;--muted:#5a695c;--line:#d6dfd4;
+      --pri:#245227;--pri2:#376f3a;--gold:#c68b1f;--danger:#b42318;--ok:#15703e;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:system-ui,Segoe UI,Tahoma,sans-serif;background:var(--bg);color:var(--ink)}
+    .app{display:flex;min-height:100vh}
+    .side{width:265px;background:var(--pri);color:#fff;padding:18px 14px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh;overflow:auto}
+    .brand{font-weight:800;font-size:15px;line-height:1.4;padding:8px 10px 14px;border-bottom:1px solid rgba(255,255,255,.18)}
+    .brand small{display:block;color:#e7cf8e;font-weight:600;margin-top:4px}
+    .nav{border:0;background:transparent;color:#e8f2e8;text-align:start;padding:10px 12px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600}
+    .nav:hover,.nav.active{background:rgba(255,255,255,.16);color:#fff}
+    .main{flex:1;display:flex;flex-direction:column;min-width:0}
+    .top{background:#fff;border-bottom:1px solid var(--line);padding:12px 20px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:5}
+    .content{padding:20px;max-width:1380px;width:100%;margin:0 auto}
+    .grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:16px}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+    .kpi{font-size:26px;font-weight:800;color:var(--pri)}
+    .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+    label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px;font-weight:600}
+    input,select,textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+    button{padding:8px 13px;border:0;border-radius:8px;cursor:pointer;font-weight:700;font-size:13px}
+    .btn{background:var(--pri);color:#fff}.btn2{background:var(--gold);color:#182219}.btn-o{background:#eef3ec;color:var(--ink);border:1px solid var(--line)}.btn-d{background:var(--danger);color:#fff}
+    .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+    table{width:100%;border-collapse:collapse;font-size:13px}
+    th,td{border:1px solid var(--line);padding:7px 8px;text-align:start;white-space:nowrap}
+    th{background:#f3f7f2;color:var(--pri)}
+    .att-wrap{overflow:auto;max-height:420px}
+    .code-P{background:#dcfce7;color:#14532d;font-weight:700}
+    .code-A{background:#fee2e2;color:#7f1d1d;font-weight:700}
+    .code-M{background:#fef3c7;color:#78350f;font-weight:700}
+    .code-CA,.code-CM,.code-CE,.code-AJ{background:#e0f2fe;color:#0c4a6e;font-weight:700}
+    .doc-box{border:2px solid var(--pri);border-radius:10px;padding:18px;background:#fcfdfb;margin-top:14px}
+    .modal{position:fixed;inset:0;background:rgba(0,0,0,.48);display:none;align-items:center;justify-content:center;padding:16px;z-index:20}
+    .modal.open{display:flex}
+    .modal-box{background:#fff;border-radius:12px;max-width:720px;width:100%;max-height:90vh;overflow:auto;padding:20px;border:1px solid var(--line)}
+    .login-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(135deg,#1d4420,#3a6e3d)}
+    .login-box{background:#fff;border-radius:14px;padding:26px;width:100%;max-width:410px;box-shadow:0 16px 40px rgba(0,0,0,.22)}
+    .muted{color:var(--muted);font-size:12px}
+    .pill{display:inline-block;padding:2px 8px;border-radius:999px;background:#e8f0e7;color:var(--pri);font-size:11px;font-weight:700}
+    @media print{.side,.top,.no-print{display:none!important}.content{padding:0;max-width:none}}
+  </style>
+</head>
+<body>
+
+<div id="loginView" class="login-screen">
+  <div class="login-box">
+    <h2 style="margin:0 0 6px;color:var(--pri)">تعاونية الحبوب والبقول الجافة عين مليلة</h2>
+    <div class="muted" style="margin-bottom:14px">CCLS Aïn M'lila — نظام الموارد البشرية (HRIS)</div>
+    <label>اسم المستخدم</label>
+    <input id="loginUser" placeholder="أدخل اسم المستخدم" autocomplete="off" />
+    <label style="margin-top:10px">كلمة السر</label>
+    <input id="loginPass" type="password" placeholder="أدخل كلمة السر" autocomplete="new-password" />
+    <div class="btns" style="margin-top:14px">
+      <button class="btn" style="flex:1" onclick="doLogin()">دخول</button>
+      <button class="btn-o" onclick="openPassModal(true)">تغيير كلمة السر</button>
+    </div>
+  </div>
+</div>
+
+<div id="appView" class="app" style="display:none">
+  <aside class="side">
+    <div class="brand">
+      تعاونية الحبوب والبقول الجافة عين مليلة
+      <small>CCLS Aïn M'lila — +400</small>
+    </div>
+    <button class="nav active" data-tab="dash" onclick="showTab('dash',this)">لوحة القيادة</button>
+    <button class="nav" data-tab="sites" onclick="showTab('sites',this)">الهيكل والمواقع والمصالح</button>
+    <button class="nav" data-tab="emp" onclick="showTab('emp',this)">العمال والاستيراد (Excel/CSV)</button>
+    <button class="nav" data-tab="att" onclick="showTab('att',this)">الحضور والغياب (16 ← 15)</button>
+    <button class="nav" data-tab="absence" onclick="showTab('absence',this)">ورقة الإذن بالغياب</button>
+    <button class="nav" data-tab="mission" onclick="showTab('mission',this)">تكليف بمهمة</button>
+    <button class="nav" data-tab="contracts" onclick="showTab('contracts',this)">العقود</button>
+    <button class="nav" data-tab="awards" onclick="showTab('awards',this)">الميداليات والتقاعد</button>
+    <button class="nav" data-tab="users" onclick="showTab('users',this)">المستخدمون والصلاحيات</button>
+    <button class="nav" data-tab="backup" onclick="showTab('backup',this)">النسخ الاحتياطي وسجل التدقيق</button>
+  </aside>
+
+  <div class="main">
+    <header class="top">
+      <div>
+        <strong id="activeUserLabel">المستخدم</strong>
+        <span class="pill" id="activeScopeLabel">نطاق شامل</span>
+      </div>
+      <div class="btns" style="margin:0">
+        <button class="btn-o" onclick="toggleLang()">AR / FR</button>
+        <button class="btn-o" onclick="openPassModal(false)">تغيير كلمة السر</button>
+        <button class="btn-d" onclick="logout()">خروج</button>
+      </div>
+    </header>
+
+    <main class="content">
+      <section id="tab-dash" class="tab-panel">
+        <div class="grid4" id="kpis"></div>
+        <div class="card">
+          <h3 style="margin-top:0">توزيع العمال حسب المواقع</h3>
+          <div id="siteSummary"></div>
+        </div>
+      </section>
+
+      <section id="tab-sites" class="tab-panel" style="display:none">
+        <div class="card">
+          <h3 style="margin-top:0">إضافة موقع أو مصلحة إدارية</h3>
+          <div class="row">
+            <div><label>الاسم</label><input id="newSiteName" placeholder="مثال: مصلحة الأرشيف" /></div>
+            <div><label>النوع</label>
+              <select id="newSiteType">
+                <option value="service">مصلحة (الإدارة)</option>
+                <option value="complex">مركب</option>
+                <option value="unit">وحدة</option>
+                <option value="center">مركز</option>
+                <option value="station">محطة</option>
+                <option value="pos">نقطة بيع</option>
+              </select>
+            </div>
+            <div style="display:flex;align-items:end"><button class="btn" onclick="addSite()">إضافة</button></div>
+          </div>
+        </div>
+        <div class="card">
+          <table><thead><tr><th>الاسم</th><th>النوع</th><th>عدد العمال</th><th>إجراء</th></tr></thead><tbody id="sitesTable"></tbody></table>
+        </div>
+      </section>
+
+      <section id="tab-emp" class="tab-panel" style="display:none">
+        <div class="card">
+          <h3 style="margin-top:0">إضافة عامل / استيراد وتوزيع آلي عبر CSV/Excel</h3>
+          <div class="row">
+            <div><label>الماتريكول</label><input id="eMat" placeholder="1005" /></div>
+            <div><label>الاسم واللقب</label><input id="eName" placeholder="مثال: بن سالم مراد" /></div>
+            <div><label>الموقع / الوحدة / المركز</label><select id="eSite"></select></div>
+            <div><label>الوظيفة</label><input id="eRole" placeholder="تقني / متصرف" /></div>
+            <div><label>CCP / RIB</label><input id="eCcp" placeholder="0012345678 99" /></div>
+            <div><label>الهاتف</label><input id="ePhone" placeholder="0550000000" /></div>
+            <div><label>تاريخ التوظيف</label><input id="eHire" type="date" value="2015-01-01" /></div>
+            <div><label>تاريخ الميلاد</label><input id="eBirth" type="date" value="1982-05-10" /></div>
+          </div>
+          <div class="btns">
+            <button class="btn" onclick="addEmployee()">حفظ العامل</button>
+            <label class="btn-o" style="margin:0;cursor:pointer">استيراد CSV/Excel <input type="file" accept=".csv,.txt" hidden onchange="importEmployeesCsv(this)" /></label>
+            <button class="btn-o" onclick="downloadTemplateCsv()">تحميل نموذج CSV</button>
+            <button class="btn2" onclick="exportEmployeesCsv()">تصدير العمال CSV</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="row" style="margin-bottom:10px">
+            <input id="empSearch" placeholder="بحث بالاسم أو الماتريكول أو CCP..." oninput="renderEmployees()" />
+            <select id="empFilterSite" onchange="renderEmployees()"></select>
+          </div>
+          <div style="overflow:auto">
+            <table>
+              <thead><tr><th>الماتريكول</th><th>الاسم واللقب</th><th>الموقع</th><th>الوظيفة</th><th>CCP / RIB</th><th>الهاتف</th><th>الأقدمية</th><th>إجراءات</th></tr></thead>
+              <tbody id="empTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-att" class="tab-panel" style="display:none">
+        <div class="card">
+          <h3 style="margin-top:0">دورة الحضور (16 ← 15)</h3>
+          <div class="row">
+            <div><label>الشهر المرجعي</label><input id="attMonth" type="month" value="2026-12" onchange="renderAttendance()" /></div>
+            <div><label>الرمز السريع</label>
+              <select id="attBrush">
+                <option value="P">P - حاضر</option>
+                <option value="A">A - غياب</option>
+                <option value="AJ">AJ - غياب مبرر</option>
+                <option value="CA">CA - عطلة سنوية</option>
+                <option value="CM">CM - عطلة مرضية</option>
+                <option value="CE">CE - عطلة استثنائية</option>
+                <option value="M">M - مهمة</option>
+              </select>
+            </div>
+            <div style="display:flex;align-items:end;gap:8px">
+              <button class="btn2" onclick="exportAttendanceCsv()">تصدير الحضور CSV</button>
+            </div>
+          </div>
+          <div class="att-wrap" style="margin-top:12px"><table id="attTable"></table></div>
+        </div>
+      </section>
+
+      <section id="tab-absence" class="tab-panel" style="display:none">
+        <div class="card no-print">
+          <h3 style="margin-top:0">ورقة الإذن بالغياب (Autorisation d'Absence)</h3>
+          <div class="row">
+            <div><label>اختيار العامل</label><select id="absEmp" onchange="fillFromEmp('abs')"></select></div>
+            <div><label>الاسم واللقب</label><input id="absName" /></div>
+            <div><label>الماتريكول</label><input id="absMat" /></div>
+            <div><label>الموقع</label><input id="absSite" /></div>
+            <div><label>الرمز (16 ← 15)</label><select id="absCode"><option>AJ</option><option>CE</option><option>CM</option><option>CA</option></select></div>
+            <div><label>من</label><input id="absFrom" type="date" value="2026-12-23" /></div>
+            <div><label>إلى</label><input id="absTo" type="date" value="2026-12-23" /></div>
+            <div><label>السبب</label><input id="absReason" value="قضاء شأن إداري" /></div>
+          </div>
+          <div class="btns">
+            <button class="btn" onclick="saveAndRenderAbsence()">حفظ وربط بالحضور + معاينة</button>
+            <button class="btn2" onclick="downloadDoc('absSheet','autorisation_absence.doc')">تحميل Word (.doc)</button>
+            <button class="btn-o" onclick="downloadAbsenceCsv()">تحميل Excel (.csv)</button>
+            <button class="btn-o" onclick="window.print()">طباعة</button>
+          </div>
+        </div>
+        <div id="absSheet" class="doc-box"></div>
+        <div class="card no-print">
+          <h4 style="margin-top:0">سجل أذونات الغياب</h4>
+          <table><thead><tr><th>العامل</th><th>الموقع</th><th>الرمز</th><th>الفترة</th><th>السبب</th></tr></thead><tbody id="absList"></tbody></table>
+        </div>
+      </section>
+
+      <section id="tab-mission" class="tab-panel" style="display:none">
+        <div class="card no-print">
+          <h3 style="margin-top:0">تكليف بمهمة — النموذج الرسمي للتعاونية</h3>
+          <div class="row">
+            <div><label>اختيار العامل</label><select id="misEmp" onchange="fillFromEmp('mis')"></select></div>
+            <div><label>رقم التكليف (N°)</label><input id="misNum" value="0405/2026" /></div>
+            <div><label>السيد / السيدة</label><input id="misName" /></div>
+            <div><label>الوظيفة</label><input id="misRole" /></div>
+            <div><label>الإقامة الإدارية</label><input id="misRes" value="عين مليلة" /></div>
+            <div><label>الذهاب إلى</label><input id="misDest" value="أم البواقي" /></div>
+            <div><label>برفقة السيد</label><input id="misAcc" value="/" /></div>
+            <div><label>سبب التنقل</label><input id="misMotif" value="مهمة عمل" /></div>
+            <div><label>وسيلة النقل المستعملة</label><input id="misTrans" value="كل وسائل التعاونية" /></div>
+            <div><label>لوحة الترقيم</label><input id="misPlate" value="/" /></div>
+            <div><label>تاريخ الذهاب</label><input id="misDep" value="23/12/2026" /></div>
+            <div><label>تاريخ الإياب / نهاية المهمة</label><input id="misRet" value="" /></div>
+            <div><label>الساعة</label><input id="misTime" value="" /></div>
+          </div>
+          <div class="btns">
+            <button class="btn" onclick="saveAndRenderMission()">حفظ وربط (M) + معاينة</button>
+            <button class="btn2" onclick="downloadDoc('misSheet','ordre_mission.doc')">تحميل Word (.doc)</button>
+            <button class="btn-o" onclick="downloadMissionCsv()">تحميل Excel (.csv)</button>
+            <button class="btn-o" onclick="window.print()">طباعة</button>
+          </div>
+        </div>
+        <div id="misSheet" class="doc-box"></div>
+        <div class="card no-print">
+          <h4 style="margin-top:0">سجل التكاليف بالمهام</h4>
+          <table><thead><tr><th>الرقم</th><th>العامل</th><th>الوجهة</th><th>الذهاب</th><th>النقل</th></tr></thead><tbody id="misList"></tbody></table>
+        </div>
+      </section>
+
+      <section id="tab-contracts" class="tab-panel" style="display:none">
+        <div class="card">
+          <h3 style="margin-top:0">إدارة العقود</h3>
+          <div class="row">
+            <div><label>العامل</label><select id="cEmp"></select></div>
+            <div><label>النوع</label><select id="cType"><option>CDI</option><option>CDD</option><option>إدماج</option><option>تمهين</option></select></div>
+            <div><label>البداية</label><input id="cStart" type="date" value="2020-01-01" /></div>
+            <div><label>النهاية (إن وجد)</label><input id="cEnd" type="date" /></div>
+            <div style="display:flex;align-items:end"><button class="btn" onclick="addContract()">إضافة عقد</button></div>
+          </div>
+          <table style="margin-top:12px"><thead><tr><th>العامل</th><th>النوع</th><th>البداية</th><th>النهاية</th></tr></thead><tbody id="contractsTable"></tbody></table>
+        </div>
+      </section>
+
+      <section id="tab-awards" class="tab-panel" style="display:none">
+        <div class="card">
+          <h3 style="margin-top:0">ميداليات العمل (20 / 25 / 32 سنة) والتقاعد (60 سنة تقديري)</h3>
+          <table><thead><tr><th>العامل</th><th>الموقع</th><th>سنوات العمل</th><th>الميدالية المستحقة</th><th>تاريخ التقاعد التقديري</th></tr></thead><tbody id="awardsTable"></tbody></table>
+        </div>
+      </section>
+
+      <section id="tab-users" class="tab-panel" style="display:none">
+        <div class="card">
+          <h3 style="margin-top:0">إضافة مستخدم وتحديد نطاقه (محاكاة صلاحيات الرؤساء)</h3>
+          <div class="row">
+            <div><label>اسم المستخدم</label><input id="uName" placeholder="chef_sigus" /></div>
+            <div><label>كلمة السر</label><input id="uPass" type="password" /></div>
+            <div><label>الدور</label><select id="uRole"><option value="admin">مدير شامل</option><option value="chief">رئيس وحدة/مركز</option></select></div>
+            <div><label>الموقع المحدود</label><select id="uScope"></select></div>
+            <div style="display:flex;align-items:end"><button class="btn" onclick="addUser()">إضافة مستخدم</button></div>
+          </div>
+          <table style="margin-top:12px"><thead><tr><th>المستخدم</th><th>الدور</th><th>النطاق</th></tr></thead><tbody id="usersTable"></tbody></table>
+        </div>
+      </section>
+
+      <section id="tab-backup" class="tab-panel" style="display:none">
+        <div class="card">
+          <h3 style="margin-top:0">النسخ الاحتياطي والاستعادة</h3>
+          <div class="btns">
+            <button class="btn" onclick="exportBackup()">تحميل نسخة JSON</button>
+            <label class="btn-o" style="margin:0;cursor:pointer">استعادة JSON <input type="file" accept=".json" hidden onchange="importBackup(this)" /></label>
+          </div>
+        </div>
+        <div class="card">
+          <h3 style="margin-top:0">سجل التدقيق (Audit Log)</h3>
+          <table><thead><tr><th>الوقت</th><th>المستخدم</th><th>الحدث</th></tr></thead><tbody id="auditTable"></tbody></table>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<div id="empModal" class="modal">
+  <div class="modal-box">
+    <h3 id="modalTitle" style="margin-top:0">السيرة الذاتية للعامل</h3>
+    <div id="modalBody"></div>
+    <div class="btns"><button class="btn-o" onclick="closeModal('empModal')">إغلاق</button></div>
+  </div>
+</div>
+
+<div id="passModal" class="modal">
+  <div class="modal-box" style="max-width:420px">
+    <h3 style="margin-top:0">تغيير كلمة السر</h3>
+    <label>اسم المستخدم</label><input id="pmUser" />
+    <label style="margin-top:8px">كلمة السر الجديدة</label><input id="pmNew" type="password" />
+    <div class="btns">
+      <button class="btn" onclick="saveNewPass()">حفظ</button>
+      <button class="btn-o" onclick="closeModal('passModal')">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'ccls_hris_full_v1';
+const DAYS_16_15 = [16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15];
+
+const DEFAULT_DB = {
+  sites: [
+    'مركب عين مليلة','محطة عين مليلة','مركز عين مليلة (الإدارة)','مصلحة الموارد البشرية','مصلحة المحاسبة',
+    'مركب طاقزة','وحدة سيقوس','وحدة عين فكرون','مركز هنشير تومغني','وحدة عين كرشة',
+    'مركز بوغرار سعودي','وحدة سوق نعمان','وحدة بئر الشهداء','مركز بئر الشهداء','محطة البذور عين لحمة','نقطة البيع عين مليلة'
+  ].map((name,i)=>({id:'s'+(i+1),name,type:name.includes('مصلحة')?'service':'site'})),
+  employees: [
+    {id:'e1',mat:'1001',name:'فرجيوي صلاح الدين',site:'مركز عين مليلة (الإدارة)',role:'رئيس مشروع',ccp:'0012345678 44',phone:'0550112233',hire:'2005-03-01',birth:'1978-06-12',notes:[],certs:[]},
+    {id:'e2',mat:'1002',name:'بن علي أمينة',site:'مصلحة الموارد البشرية',role:'متصرف',ccp:'0098765432 11',phone:'0661445566',hire:'2014-09-15',birth:'1989-02-20',notes:[],certs:[]}
+  ],
+  attendance: {},
+  absences: [],
+  missions: [],
+  contracts: [{empName:'فرجيوي صلاح الدين',type:'CDI',start:'2005-03-01',end:''}],
+  users: [{user:'admin',pass:'1234',role:'admin',scope:'ALL'}],
+  audit: []
+};
+
+let DB = loadDb();
+let currentUser = null;
+
+function loadDb(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : structuredClone(DEFAULT_DB);
+  }catch{return structuredClone(DEFAULT_DB)}
+}
+function saveDb(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(DB)); }
+function logAudit(msg){
+  DB.audit.unshift({time:new Date().toLocaleString('ar-DZ'),user:currentUser?.user||'system',msg});
+  DB.audit = DB.audit.slice(0,100);
+  saveDb();
+}
+function doLogin(){
+  const u = document.getElementById('loginUser').value.trim();
+  const p = document.getElementById('loginPass').value;
+  const found = DB.users.find(x=>x.user===u && x.pass===p);
+  if(!found){ alert('بيانات الدخول غير صحيحة'); return; }
+  currentUser = found;
+  document.getElementById('loginView').style.display='none';
+  document.getElementById('appView').style.display='flex';
+  document.getElementById('activeUserLabel').textContent = found.user;
+  document.getElementById('activeScopeLabel').textContent = found.scope==='ALL'?'نطاق شامل':found.scope;
+  logAudit('تسجيل دخول');
+  refreshAll();
+}
+function logout(){
+  currentUser=null;
+  document.getElementById('loginUser').value='';
+  document.getElementById('loginPass').value='';
+  document.getElementById('appView').style.display='none';
+  document.getElementById('loginView').style.display='flex';
+}
+function toggleLang(){
+  const isRtl = document.documentElement.dir === 'rtl';
+  document.documentElement.dir = isRtl ? 'ltr' : 'rtl';
+  document.documentElement.lang = isRtl ? 'fr' : 'ar';
+}
+function openPassModal(fromLogin){
+  document.getElementById('pmUser').value = fromLogin ? document.getElementById('loginUser').value : (currentUser?.user||'');
+  document.getElementById('pmNew').value = '';
+  document.getElementById('passModal').classList.add('open');
+}
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+function saveNewPass(){
+  const u = document.getElementById('pmUser').value.trim();
+  const np = document.getElementById('pmNew').value;
+  const item = DB.users.find(x=>x.user===u);
+  if(!item || !np){ alert('تحقق من المستخدم وكلمة السر'); return; }
+  item.pass = np; saveDb(); logAudit('تغيير كلمة السر للمستخدم '+u);
+  closeModal('passModal'); alert('تم تحديث كلمة السر');
+}
+function showTab(tab, el){
+  document.querySelectorAll('.tab-panel').forEach(p=>p.style.display='none');
+  document.querySelectorAll('.nav').forEach(n=>n.classList.remove('active'));
+  document.getElementById('tab-'+tab).style.display='block';
+  if(el) el.classList.add('active');
+}
+function scopedEmployees(){
+  if(!currentUser || currentUser.scope==='ALL') return DB.employees;
+  return DB.employees.filter(e=>e.site===currentUser.scope);
+}
+function yearsBetween(dateStr){
+  if(!dateStr) return 0;
+  const d = new Date(dateStr); const now = new Date();
+  return Math.max(0, Math.floor((now - d)/(365.25*24*3600*1000)));
+}
+function addSite(){
+  const name = document.getElementById('newSiteName').value.trim();
+  const type = document.getElementById('newSiteType').value;
+  if(!name) return;
+  if(!DB.sites.some(s=>s.name===name)) DB.sites.push({id:'s'+Date.now(),name,type});
+  saveDb(); logAudit('إضافة موقع/مصلحة: '+name); refreshAll();
+}
+function removeSite(id){
+  if(currentUser?.role!=='admin') return alert('للمدير فقط');
+  DB.sites = DB.sites.filter(s=>s.id!==id); saveDb(); refreshAll();
+}
+function addEmployee(){
+  const e = {
+    id:'e'+Date.now(),
+    mat:document.getElementById('eMat').value.trim(),
+    name:document.getElementById('eName').value.trim(),
+    site:document.getElementById('eSite').value,
+    role:document.getElementById('eRole').value.trim(),
+    ccp:document.getElementById('eCcp').value.trim(),
+    phone:document.getElementById('ePhone').value.trim(),
+    hire:document.getElementById('eHire').value,
+    birth:document.getElementById('eBirth').value,
+    notes:[],certs:[]
+  };
+  if(!e.name) return alert('أدخل الاسم واللقب');
+  DB.employees.push(e); saveDb(); logAudit('إضافة عامل: '+e.name); refreshAll();
+}
+function importEmployeesCsv(input){
+  const file = input.files[0]; if(!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const lines = reader.result.split(/\r?\n/).filter(Boolean).slice(1);
+    lines.forEach(line=>{
+      const [mat,name,site,role,ccp,phone,hire,birth] = line.split(',').map(s=>s?.trim()||'');
+      if(!name) return;
+      const targetSite = site || 'مركب عين مليلة';
+      if(!DB.sites.some(s=>s.name===targetSite)) DB.sites.push({id:'s'+Date.now()+Math.random(),name:targetSite,type:'site'});
+      DB.employees.push({id:'e'+Date.now()+Math.random(),mat,name,site:targetSite,role,ccp,phone,hire:hire||'2020-01-01',birth:birth||'1985-01-01',notes:[],certs:[]});
+    });
+    saveDb(); logAudit('استيراد وتوزيع آلي للعمال من CSV'); refreshAll();
+  };
+  reader.readAsText(file,'utf-8');
+}
+function downloadTemplateCsv(){
+  const csv = '\uFEFFmatricule,name,site,role,ccp,phone,hire,birth\n1010,سعيدي كريم,وحدة سيقوس,تقني,0055667788 22,0555001122,2012-05-01,1984-03-10\n';
+  triggerDownload(csv,'template_employees.csv','text/csv;charset=utf-8;');
+}
+function exportEmployeesCsv(){
+  const rows = [['matricule','name','site','role','ccp','phone','hire','birth']].concat(
+    scopedEmployees().map(e=>[e.mat,e.name,e.site,e.role,e.ccp,e.phone,e.hire,e.birth])
+  );
+  const csv = '\uFEFF' + rows.map(r=>r.map(v=>`"${String(v||'').replace(/"/g,'""')}"`).join(',')).join('\n');
+  triggerDownload(csv,'employees_ccls.csv','text/csv;charset=utf-8;');
+}
+function openEmpDossier(id){
+  const e = DB.employees.find(x=>x.id===id); if(!e) return;
+  document.getElementById('modalTitle').textContent = `السيرة الذاتية — ${e.name} (${e.mat})`;
+  document.getElementById('modalBody').innerHTML = `
+    <p><b>الموقع:</b> ${e.site} | <b>الوظيفة:</b> ${e.role} | <b>CCP/RIB:</b> ${e.ccp} | <b>الهاتف:</b> ${e.phone}</p>
+    <p><b>الأقدمية:</b> ${yearsBetween(e.hire)} سنة | <b>تاريخ التوظيف:</b> ${e.hire}</p>
+    <hr>
+    <h4>إضافة إنذار / ملاحظة أو شهادة</h4>
+    <div class="row">
+      <input id="dNote" placeholder="إنذار أو ترقية..." />
+      <input id="dCert" placeholder="شهادة تكوين..." />
+      <button class="btn" onclick="saveDossier('${e.id}')">حفظ</button>
+    </div>
+    <ul>${(e.notes||[]).map(n=>'<li>'+n+'</li>').join('')}</ul>
+    <ul>${(e.certs||[]).map(c=>'<li>شهادة: '+c+'</li>').join('')}</ul>`;
+  document.getElementById('empModal').classList.add('open');
+}
+function saveDossier(id){
+  const e = DB.employees.find(x=>x.id===id); if(!e) return;
+  const n = document.getElementById('dNote').value.trim();
+  const c = document.getElementById('dCert').value.trim();
+  if(n) e.notes.push(n);
+  if(c) e.certs.push(c);
+  saveDb(); logAudit('تحديث ملف العامل '+e.name); openEmpDossier(id);
+}
+function renderAttendance(){
+  const m = document.getElementById('attMonth').value || '2026-12';
+  const brush = document.getElementById('attBrush').value;
+  const emps = scopedEmployees();
+  let html = '<thead><tr><th>العامل</th>' + DAYS_16_15.map(d=>`<th>${d}</th>`).join('') + '<th>P</th><th>A</th><th>M</th></tr></thead><tbody>';
+  emps.forEach(e=>{
+    const key = `${m}_${e.id}`;
+    if(!DB.attendance[key]) DB.attendance[key] = DAYS_16_15.map(()=>'P');
+    const arr = DB.attendance[key];
+    let p=0,a=0,mis=0;
+    html += `<tr><td>${e.name}</td>`;
+    arr.forEach((val,idx)=>{
+      if(val==='P')p++; else if(val==='A')a++; else if(val==='M')mis++;
+      html += `<td class="code-${val}" style="cursor:pointer" onclick="cycleAtt('${key}',${idx},'${brush}')">${val}</td>`;
+    });
+    html += `<td>${p}</td><td>${a}</td><td>${mis}</td></tr>`;
+  });
+  html += '</tbody>';
+  document.getElementById('attTable').innerHTML = html;
+  saveDb();
+}
+function cycleAtt(key, idx, brush){
+  DB.attendance[key][idx] = brush;
+  saveDb(); renderAttendance();
+}
+function exportAttendanceCsv(){
+  const m = document.getElementById('attMonth').value || '2026-12';
+  const rows = [['name','site',...DAYS_16_15]];
+  scopedEmployees().forEach(e=>{
+    const arr = DB.attendance[`${m}_${e.id}`] || [];
+    rows.push([e.name,e.site,...arr]);
+  });
+  triggerDownload('\uFEFF'+rows.map(r=>r.join(',')).join('\n'),`attendance_${m}.csv`,'text/csv;charset=utf-8;');
+}
+function fillFromEmp(prefix){
+  const id = document.getElementById(prefix+'Emp').value;
+  const e = DB.employees.find(x=>x.id===id); if(!e) return;
+  if(prefix==='abs'){
+    absName.value=e.name; absMat.value=e.mat; absSite.value=e.site;
+  }else{
+    misName.value=e.name; misRole.value=e.role; misRes.value=e.site;
+  }
+}
+function saveAndRenderAbsence(){
+  const rec = {name:absName.value,mat:absMat.value,site:absSite.value,code:absCode.value,from:absFrom.value,to:absTo.value,reason:absReason.value};
+  DB.absences.unshift(rec); saveDb(); logAudit('إصدار إذن بالغياب: '+rec.name);
+  absSheet.innerHTML = `<div style="text-align:center;font-weight:800">تعاونية الحبوب والبقول الجافة عين مليلة<br><u>ورقة إذن بالغياب</u></div>
+    <p><b>العامل:</b> ${rec.name} | <b>الماتريكول:</b> ${rec.mat} | <b>الموقع:</b> ${rec.site}</p>
+    <p><b>الرمز (16←15):</b> ${rec.code} | <b>الفترة:</b> من ${rec.from} إلى ${rec.to} | <b>السبب:</b> ${rec.reason}</p>
+    <p style="margin-top:26px">توقيع العامل: ............ &nbsp;&nbsp; رئيس الوحدة/المصلحة: ............ &nbsp;&nbsp; الموارد البشرية: ............</p>`;
+  renderDocsLists();
+}
+function downloadAbsenceCsv(){
+  const rows = [['name','mat','site','code','from','to','reason'],...DB.absences.map(r=>[r.name,r.mat,r.site,r.code,r.from,r.to,r.reason])];
+  triggerDownload('\uFEFF'+rows.map(r=>r.map(v=>`"${v||''}"`).join(',')).join('\n'),'absences.csv','text/csv;charset=utf-8;');
+}
+function saveAndRenderMission(){
+  const rec = {num:misNum.value,name:misName.value,role:misRole.value,res:misRes.value,dest:misDest.value,acc:misAcc.value,motif:misMotif.value,trans:misTrans.value,plate:misPlate.value,dep:misDep.value,ret:misRet.value,time:misTime.value};
+  DB.missions.unshift(rec); saveDb(); logAudit('إصدار تكليف بمهمة N° '+rec.num);
+  misSheet.innerHTML = `<div style="text-align:center;font-weight:800">وزارة الفلاحة — الديوان الجزائري المهني للحبوب<br>تعاونية الحبوب والبقول الجافة عين مليلة<br><h3>تكليف بمهمة — N°: ${rec.num}</h3></div>
+    <p><b>السيد:</b> ${rec.name} | <b>الوظيفة:</b> ${rec.role} | <b>الإقامة الإدارية:</b> ${rec.res}</p>
+    <p><b>الذهاب إلى:</b> ${rec.dest} | <b>برفقة السيد:</b> ${rec.acc} | <b>سبب التنقل:</b> ${rec.motif}</p>
+    <p><b>وسيلة النقل المستعملة:</b> ${rec.trans} | <b>لوحة الترقيم:</b> ${rec.plate}</p>
+    <p><b>تاريخ الذهاب:</b> ${rec.dep} | <b>تاريخ الإياب / نهاية المهمة:</b> ${rec.ret||'/'} | <b>الساعة:</b> ${rec.time||'/'}</p>
+    <p>على السلطات المدنية والعسكرية أن تسمح لحامل هذا الأمر بمهمة التنقل بحرية وفي كل الظروف والمساعدة من أجل أداء مهمته.</p>
+    <p style="margin-top:26px">عين مليلة &nbsp;&nbsp;&nbsp;&nbsp; <b>توقيع وختم مصلحة الوسائل العامة</b></p>`;
+  renderDocsLists();
+}
+function downloadMissionCsv(){
+  const rows = [['num','name','role','res','dest','acc','motif','trans','plate','dep','ret','time'],...DB.missions.map(r=>[r.num,r.name,r.role,r.res,r.dest,r.acc,r.motif,r.trans,r.plate,r.dep,r.ret,r.time])];
+  triggerDownload('\uFEFF'+rows.map(r=>r.map(v=>`"${v||''}"`).join(',')).join('\n'),'missions.csv','text/csv;charset=utf-8;');
+}
+function downloadDoc(elId, filename){
+  const html = document.getElementById(elId).innerHTML || '<p>قم بالمعاينة أولاً</p>';
+  triggerDownload(`<html dir="rtl"><meta charset="utf-8"><body>${html}</body></html>`, filename, 'application/msword');
+}
+function triggerDownload(content, filename, mime){
+  const blob = new Blob([content],{type:mime});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; a.click();
+}
+function addContract(){
+  const empName = cEmp.value;
+  DB.contracts.unshift({empName,type:cType.value,start:cStart.value,end:cEnd.value});
+  saveDb(); renderContracts();
+}
+function addUser(){
+  if(currentUser?.role!=='admin') return alert('للمدير فقط');
+  const u = uName.value.trim(); const p = uPass.value;
+  if(!u||!p) return;
+  DB.users.push({user:u,pass:p,role:uRole.value,scope:uScope.value});
+  saveDb(); logAudit('إضافة مستخدم '+u); renderUsers();
+}
+function exportBackup(){ triggerDownload(JSON.stringify(DB,null,2),'ccls_hris_backup.json','application/json'); }
+function importBackup(input){
+  const f = input.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = ()=>{ DB = JSON.parse(r.result); saveDb(); refreshAll(); alert('تمت الاستعادة'); };
+  r.readAsText(f);
+}
+function renderContracts(){
+  contractsTable.innerHTML = DB.contracts.map(c=>`<tr><td>${c.empName}</td><td>${c.type}</td><td>${c.start}</td><td>${c.end||'-'}</td></tr>`).join('');
+}
+function renderUsers(){
+  usersTable.innerHTML = DB.users.map(u=>`<tr><td>${u.user}</td><td>${u.role}</td><td>${u.scope}</td></tr>`).join('');
+}
+function renderDocsLists(){
+  absList.innerHTML = DB.absences.map(r=>`<tr><td>${r.name}</td><td>${r.site}</td><td>${r.code}</td><td>${r.from} → ${r.to}</td><td>${r.reason}</td></tr>`).join('');
+  misList.innerHTML = DB.missions.map(r=>`<tr><td>${r.num}</td><td>${r.name}</td><td>${r.dest}</td><td>${r.dep}</td><td>${r.trans}</td></tr>`).join('');
+}
+function refreshAll(){
+  const emps = scopedEmployees();
+  kpis.innerHTML = `
+    <div class="card"><div class="muted">العمال ضمن النطاق</div><div class="kpi">${emps.length}</div></div>
+    <div class="card"><div class="muted">المواقع والمصالح</div><div class="kpi">${DB.sites.length}</div></div>
+    <div class="card"><div class="muted">أذونات الغياب</div><div class="kpi">${DB.absences.length}</div></div>
+    <div class="card"><div class="muted">تكاليف المهام</div><div class="kpi">${DB.missions.length}</div></div>`;
+  siteSummary.innerHTML = DB.sites.map(s=>{
+    const cnt = DB.employees.filter(e=>e.site===s.name).length;
+    return `<span class="pill" style="margin:3px">${s.name}: ${cnt}</span>`;
+  }).join('');
+  sitesTable.innerHTML = DB.sites.map(s=>`<tr><td>${s.name}</td><td>${s.type}</td><td>${DB.employees.filter(e=>e.site===s.name).length}</td><td><button class="btn-o" onclick="removeSite('${s.id}')">حذف</button></td></tr>`).join('');
+
+  const siteOpts = DB.sites.map(s=>`<option value="${s.name}">${s.name}</option>`).join('');
+  eSite.innerHTML = siteOpts;
+  empFilterSite.innerHTML = '<option value="">كل المواقع</option>' + siteOpts;
+  uScope.innerHTML = '<option value="ALL">نطاق شامل (ALL)</option>' + siteOpts;
+
+  const empOpts = emps.map(e=>`<option value="${e.id}">${e.name} (${e.mat})</option>`).join('');
+  absEmp.innerHTML = empOpts; misEmp.innerHTML = empOpts;
+  cEmp.innerHTML = emps.map(e=>`<option value="${e.name}">${e.name}</option>`).join('');
+
+  renderEmployees(); renderAttendance(); renderContracts(); renderUsers(); renderDocsLists();
+  awardsTable.innerHTML = emps.map(e=>{
+    const y = yearsBetween(e.hire);
+    const medal = y>=32?'ذهبية (32)':y>=25?'فضية (25)':y>=20?'برونزية (20)':'-';
+    const retYear = e.birth ? (new Date(e.birth).getFullYear()+60) : '-';
+    return `<tr><td>${e.name}</td><td>${e.site}</td><td>${y}</td><td>${medal}</td><td>${retYear}</td></tr>`;
+  }).join('');
+  auditTable.innerHTML = DB.audit.map(a=>`<tr><td>${a.time}</td><td>${a.user}</td><td>${a.msg}</td></tr>`).join('');
+}
+function renderEmployees(){
+  const q = (empSearch.value||'').toLowerCase();
+  const fs = empFilterSite.value;
+  const rows = scopedEmployees().filter(e=>(!fs||e.site===fs) && (!q||[e.name,e.mat,e.ccp,e.role].some(v=>String(v||'').toLowerCase().includes(q))));
+  empTable.innerHTML = rows.map(e=>`<tr>
+    <td>${e.mat}</td><td>${e.name}</td><td>${e.site}</td><td>${e.role}</td><td>${e.ccp}</td><td>${e.phone}</td><td>${yearsBetween(e.hire)}</td>
+    <td><button class="btn-o" onclick="openEmpDossier('${e.id}')">السيرة</button></td>
+  </tr>`).join('');
+}
+</script>
+</body>
+</html>

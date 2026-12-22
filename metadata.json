@@ -1,0 +1,6 @@
+{
+  "name": "نظام الموارد البشرية — تعاونية الحبوب عين مليلة",
+  "description": "نظام متطور لإدارة الموارد البشرية لتعاونية الحبوب والبقول الجافة عين مليلة مع لوحة تحكم تفاعلية ورسوم بيانية وخانات قابلة للتخصيص.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
